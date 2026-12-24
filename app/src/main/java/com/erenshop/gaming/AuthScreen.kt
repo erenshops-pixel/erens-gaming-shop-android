@@ -425,4 +425,200 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
             )
         }
     }
+
+    
+    if (showTermsDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showTermsDialog = false
+            },
+            containerColor = AuthSurface,
+            title = {
+                Text(
+                    "Terms of Use & Privacy Policy",
+                    color = AuthWhite
+                )
+            },
+            text = {
+                Text(
+                    "By continuing, you agree to use Eren's Gaming Shop responsibly and provide accurate account information. Your account information is used to provide shop services, manage orders and maintain your account.",
+                    color = Color.LightGray,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    acceptedTerms = true
+                    showTermsDialog = false
+                }) {
+                    Text("I AGREE", color = AuthCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showTermsDialog = false
+                }) {
+                    Text("CANCEL", color = Color.Gray)
+                }
+            }
+        )
+    }
+
+    if (showTermsRequired) {
+        AlertDialog(
+            onDismissRequest = {
+                showTermsRequired = false
+            },
+            containerColor = AuthSurface,
+            title = {
+                Text(
+                    "Agreement Required",
+                    color = AuthWhite
+                )
+            },
+            text = {
+                Text(
+                    "Please accept the Terms of Use and Privacy Policy before continuing.",
+                    color = Color.LightGray
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showTermsRequired = false
+                    showTermsDialog = true
+                }) {
+                    Text("VIEW TERMS", color = AuthCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showTermsRequired = false
+                }) {
+                    Text("CLOSE", color = Color.Gray)
+                }
+            }
+        )
+    }
+
+    if (loading) {
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = AuthSurface,
+            title = {
+                Text(
+                    "Verifying Account",
+                    color = AuthWhite
+                )
+            },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        color = AuthCyan,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(24.dp)
+                    )
+
+                    Spacer(Modifier.width(14.dp))
+
+                    Text(
+                        "Please wait...",
+                        color = Color.LightGray,
+                        fontSize = 13.sp
+                    )
+                }
+            },
+            confirmButton = {}
+        )
+    }
+}
+
+@Composable
+private fun AuthActionButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    outlined: Boolean = false,
+    enabled: Boolean = true
+) {
+    if (outlined) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = AuthWhite
+            )
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = AuthCyan
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            Text(
+                text,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    } else {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AuthCyan,
+                contentColor = AuthBackground
+            )
+        ) {
+            Icon(icon, contentDescription = null)
+            Spacer(Modifier.width(12.dp))
+            Text(text, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun AuthInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        leadingIcon = {
+            Icon(icon, contentDescription = null)
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType
+        ),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = authInputColors()
+    )
+}
+
+@Composable
+private fun authInputColors() =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = AuthCyan,
+        unfocusedBorderColor = Color(0xFF39465A),
+        focusedLabelColor = AuthCyan,
+        cursorColor = AuthCyan,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White
+    )
+    
     

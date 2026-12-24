@@ -8,8 +8,8 @@
     <application
         android:allowBackup="false"
         android:label="Eren's Gaming Shop"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:roundIcon="@drawable/ic_launcher_foreground"
+        android:icon="@drawable/eren_launcher"
+        android:roundIcon="@drawable/eren_launcher"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 

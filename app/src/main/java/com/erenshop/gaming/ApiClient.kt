@@ -2,17 +2,18 @@
 package com.erenshop.gaming
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 data class ApiResult(
     val success: Boolean,
@@ -24,7 +25,7 @@ private class PersistentCookieJar(
     context: Context
 ) : CookieJar {
 
-    private val preferences = context.applicationContext
+    private val prefs = context.applicationContext
         .getSharedPreferences("erws_sessions", Context.MODE_PRIVATE)
 
     @Synchronized
@@ -32,63 +33,60 @@ private class PersistentCookieJar(
         url: HttpUrl,
         cookies: List<Cookie>
     ) {
-        val stored = preferences
-            .getStringSet("cookies", emptySet())
-            ?.toMutableSet() ?: mutableSetOf()
+        val saved = prefs.getStringSet(
+            "cookies",
+            emptySet()
+        )?.toMutableSet() ?: mutableSetOf()
 
         cookies.forEach { cookie ->
-            stored.removeAll {
+            saved.removeAll {
                 it.startsWith("${cookie.name}=")
             }
 
-            if (!cookie.persistent || cookie.expiresAt > System.currentTimeMillis()) {
-                stored.add(cookie.toString())
+            if (cookie.expiresAt > System.currentTimeMillis()) {
+                saved.add(cookie.toString())
             }
         }
 
-        preferences.edit()
-            .putStringSet("cookies", stored)
+        prefs.edit()
+            .putStringSet("cookies", saved)
             .apply()
     }
 
     @Synchronized
     override fun loadForRequest(url: HttpUrl): List<Cookie> {
-        val stored = preferences
-            .getStringSet("cookies", emptySet())
-            ?: emptySet()
+        val saved = prefs.getStringSet(
+            "cookies",
+            emptySet()
+        ) ?: emptySet()
 
-        val validCookies = stored.mapNotNull {
+        val cookies = saved.mapNotNull {
             Cookie.parse(url, it)
         }.filter {
             it.expiresAt > System.currentTimeMillis()
         }
 
-        if (validCookies.size != stored.size) {
-            preferences.edit()
-                .putStringSet(
-                    "cookies",
-                    validCookies.map { it.toString() }.toSet()
-                )
-                .apply()
-        }
-
-        return validCookies
+        return cookies
     }
 
     fun clear() {
-        preferences.edit().remove("cookies").apply()
+        prefs.edit()
+            .remove("cookies")
+            .apply()
     }
 }
 
 object ApiClient {
 
-    private const val BASE_URL = "https://eren-shop.cc.cd/"
+    private const val BASE_URL =
+        "https://eren-shop.cc.cd/"
 
     private var cookieJar: PersistentCookieJar? = null
     private var client: OkHttpClient? = null
 
     @Synchronized
     private fun getClient(context: Context): OkHttpClient {
+
         if (client == null) {
             cookieJar = PersistentCookieJar(context)
 
@@ -113,46 +111,65 @@ object ApiClient {
     ): ApiResult = withContext(Dispatchers.IO) {
 
         try {
-            val base = BASE_URL.toHttpUrl()
-            val url = base.resolve(path)
+            val baseUrl = BASE_URL.toHttpUrl()
+
+            val url = baseUrl.resolve(path)
                 ?: return@withContext ApiResult(
-                    false, 0, "Invalid API URL"
+                    false,
+                    0,
+                    "Invalid API URL"
                 )
 
-            val requestBody = json?.toString()
+            val httpMethod = method.uppercase()
+
+            val body = json?.toString()
                 ?.toRequestBody(
                     "application/json; charset=utf-8".toMediaType()
                 )
 
+            val requestBody = when (httpMethod) {
+                "GET", "HEAD" -> null
+                "POST", "PUT", "PATCH" ->
+                    body ?: ByteArray(0).toRequestBody(null)
+                else -> body
+            }
+
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")
-                .header("X-Requested-With", "XMLHttpRequest")
-                .method(method.uppercase(), requestBody)
+                .header(
+                    "X-Requested-With",
+                    "XMLHttpRequest"
+                )
+                .method(httpMethod, requestBody)
                 .build()
 
-            getClient(context).newCall(request).execute().use { response ->
-                ApiResult(
-                    success = response.isSuccessful,
-                    statusCode = response.code,
-                    body = response.body?.string().orEmpty()
-                )
-            }
+            getClient(context)
+                .newCall(request)
+                .execute()
+                .use { response ->
 
-        } catch (error: Exception) {
+                    ApiResult(
+                        success = response.isSuccessful,
+                        statusCode = response.code,
+                        body = response.body?.string().orEmpty()
+                    )
+                }
+
+        } catch (e: Exception) {
+
             ApiResult(
                 success = false,
                 statusCode = 0,
-                body = error.message ?: "Network connection failed"
+                body = e.message ?: "Network connection failed"
             )
         }
     }
 
+    @Synchronized
     fun logout(context: Context) {
-        synchronized(this) {
-            cookieJar?.clear()
-            cookieJar = null
-            client = null
-        }
+        cookieJar?.clear()
+        cookieJar = null
+        client = null
     }
 }

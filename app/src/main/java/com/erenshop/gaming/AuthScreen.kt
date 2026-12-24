@@ -2,11 +2,12 @@
 package com.erenshop.gaming
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -15,124 +16,229 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
-private val AuthBg = Color(0xFF080D18)
-private val AuthCard = Color(0xFF111A2B)
+private val AuthBackground = Color(0xFF080D18)
+private val AuthSurface = Color(0xFF111A2B)
 private val AuthCyan = Color(0xFF00E5FF)
 private val AuthPurple = Color(0xFFAA65FF)
+private val AuthWhite = Color(0xFFEAF5FF)
 
 @Composable
-fun AuthScreen(
-    onAuthenticated: () -> Unit
-) {
+fun AuthScreen(onAuthenticated: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
 
     var isRegister by remember { mutableStateOf(false) }
+    var passwordMode by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var identity by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var acceptedTerms by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+    var showTermsDialog by remember { mutableStateOf(false) }
+    var showTermsRequired by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
     Box(
-        modifier = Modifier
+        Modifier
             .fillMaxSize()
-            .background(AuthBg)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .background(AuthBackground)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Outlined.SportsEsports,
-                contentDescription = null,
-                tint = AuthCyan,
-                modifier = Modifier.size(58.dp)
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = {
+                    uriHandler.openUri("https://t.me/erenwebshopbot")
+                }) {
+                    Icon(
+                        Icons.Outlined.SupportAgent,
+                        contentDescription = null,
+                        tint = AuthCyan
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Contact Us", color = AuthCyan)
+                }
+            }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(34.dp))
+
+            Box(
+                Modifier
+                    .size(88.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(AuthCyan, AuthPurple)
+                        ),
+                        RoundedCornerShape(26.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.SportsEsports,
+                    contentDescription = null,
+                    tint = AuthBackground,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 "EREN'S GAMING SHOP",
-                color = AuthCyan,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp
+                color = AuthWhite,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
             )
+
+            Spacer(Modifier.height(8.dp))
 
             Text(
                 "YOUR GAMING DESTINATION",
-                color = Color.Gray,
+                color = AuthCyan,
                 fontSize = 10.sp,
                 letterSpacing = 2.sp
             )
 
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(42.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        AuthCard,
-                        RoundedCornerShape(20.dp)
-                    )
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            if (!passwordMode) {
                 Text(
-                    if (isRegister) "Create Account" else "Welcome Back",
-                    color = Color.White,
-                    fontSize = 24.sp,
+                    "WELCOME TO EREN'S SHOP",
+                    color = AuthWhite,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
                 )
 
+                Spacer(Modifier.height(10.dp))
+
                 Text(
-                    if (isRegister)
-                        "Create your Eren's Shop account."
-                    else
-                        "Login with your username or Gmail.",
+                    "Sign in or create an account to continue.",
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
 
-                if (isRegister) {
-                    AuthField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = "Username",
-                        icon = Icons.Outlined.Person
+                Spacer(Modifier.height(30.dp))
+
+                AuthActionButton(
+                    text = "Continue with Google",
+                    icon = Icons.Outlined.AccountCircle,
+                    outlined = true,
+                    onClick = {
+                        message = "Google Sign-In is not connected yet."
+                    }
+                )
+
+                Spacer(Modifier.height(14.dp))
+
+                AuthActionButton(
+                    text = "Continue with Password",
+                    icon = Icons.Outlined.Lock,
+                    onClick = {
+                        passwordMode = true
+                        isRegister = false
+                        message = ""
+                    }
+                )
+
+                Spacer(Modifier.height(22.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Don't have an account?",
+                        color = Color.Gray,
+                        fontSize = 12.sp
                     )
 
-                    AuthField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = "Email Address",
-                        icon = Icons.Outlined.Email,
-                        keyboardType = KeyboardType.Email
-                    )
-                } else {
-                    AuthField(
-                        value = identity,
-                        onValueChange = { identity = it },
-                        label = "Username or Gmail",
-                        icon = Icons.Outlined.AccountCircle
+                    TextButton(onClick = {
+                        passwordMode = true
+                        isRegister = true
+                        message = ""
+                    }) {
+                        Text("Sign Up", color = AuthCyan)
+                    }
+                }
+
+                if (message.isNotBlank()) {
+                    Text(
+                        message,
+                        color = Color(0xFFFF7777),
+                        fontSize = 12.sp
                     )
                 }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = {
+                        passwordMode = false
+                        isRegister = false
+                        message = ""
+                    }) {
+                        Icon(
+                            Icons.Outlined.ArrowBack,
+                            contentDescription = "Back",
+                            tint = AuthWhite
+                        )
+                    }
+
+                    Text(
+                        if (isRegister) "Create Account"
+                        else "Continue with Password",
+                        color = AuthWhite,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                if (isRegister) {
+                    AuthInput(
+                        username,
+                        { username = it },
+                        "Username",
+                        Icons.Outlined.Person
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    AuthInput(
+                        email,
+                        { email = it },
+                        "Email Address",
+                        Icons.Outlined.Email,
+                        KeyboardType.Email
+                    )
+                } else {
+                    AuthInput(
+                        identity,
+                        { identity = it },
+                        "Username or Gmail",
+                        Icons.Outlined.AccountCircle
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = password,
@@ -140,49 +246,44 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Password") },
                     leadingIcon = {
-                        Icon(
-                            Icons.Outlined.Lock,
-                            contentDescription = null
-                        )
+                        Icon(Icons.Outlined.Lock, null)
                     },
                     trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                passwordVisible = !passwordVisible
-                            }
-                        ) {
+                        IconButton(onClick = {
+                            passwordVisible = !passwordVisible
+                        }) {
                             Icon(
                                 if (passwordVisible)
                                     Icons.Outlined.VisibilityOff
                                 else
                                     Icons.Outlined.Visibility,
-                                contentDescription = "Toggle password"
+                                contentDescription = "Show password"
                             )
                         }
                     },
-                    visualTransformation = if (passwordVisible)
-                        VisualTransformation.None
-                    else
-                        PasswordVisualTransformation(),
+                    visualTransformation =
+                        if (passwordVisible)
+                            VisualTransformation.None
+                        else
+                            PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password
                     ),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    colors = authFieldColors()
+                    colors = authInputColors()
                 )
 
                 if (isRegister) {
+                    Spacer(Modifier.height(12.dp))
+
                     OutlinedTextField(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Confirm Password") },
                         leadingIcon = {
-                            Icon(
-                                Icons.Outlined.LockReset,
-                                contentDescription = null
-                            )
+                            Icon(Icons.Outlined.LockReset, null)
                         },
                         visualTransformation =
                             PasswordVisualTransformation(),
@@ -191,8 +292,42 @@ fun AuthScreen(
                         ),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        colors = authFieldColors()
+                        colors = authInputColors()
                     )
+                }
+
+                Spacer(Modifier.height(18.dp))
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = acceptedTerms,
+                        onCheckedChange = { acceptedTerms = it },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = AuthCyan,
+                            checkmarkColor = AuthBackground
+                        )
+                    )
+
+                    Column {
+                        Text(
+                            "I agree to the",
+                            color = Color.Gray,
+                            fontSize = 11.sp
+                        )
+
+                        Text(
+                            "Terms of Use and Privacy Policy",
+                            color = AuthCyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                showTermsDialog = true
+                            }
+                        )
+                    }
                 }
 
                 if (message.isNotBlank()) {
@@ -203,143 +338,91 @@ fun AuthScreen(
                     )
                 }
 
-                Button(
-                    onClick = {
-                        if (loading) return@Button
+                Spacer(Modifier.height(12.dp))
 
-                        if (isRegister &&
-                            password != confirmPassword
+                AuthActionButton(
+                    text = if (isRegister) "CREATE ACCOUNT" else "CONTINUE",
+                    icon = Icons.Outlined.ArrowForward,
+                    enabled = !loading,
+                    onClick = {
+                        if (!acceptedTerms) {
+                            showTermsRequired = true
+                        } else if (
+                            isRegister && password != confirmPassword
                         ) {
                             message = "Passwords do not match."
-                            return@Button
-                        }
+                        } else if (password.length < 8) {
+                            message = "Password must contain at least 8 characters."
+                        } else {
+                            loading = true
+                            message = ""
 
-                        loading = true
-                        message = ""
+                            scope.launch {
+                                try {
+                                    val result = if (isRegister) {
+                                        AuthRepository.register(
+                                            context,
+                                            username,
+                                            email,
+                                            password
+                                        )
+                                    } else {
+                                        AuthRepository.login(
+                                            context,
+                                            identity,
+                                            password
+                                        )
+                                    }
 
-                        scope.launch {
-                            try {
-                                val result = if (isRegister) {
-                                    AuthRepository.register(
-                                        context,
-                                        username,
-                                        email,
-                                        password
-                                    )
-                                } else {
-                                    AuthRepository.login(
-                                        context,
-                                        identity,
-                                        password
-                                    )
+                                    if (result.success) {
+                                        onAuthenticated()
+                                    } else {
+                                        message = result.message
+                                    }
+                                } catch (e: Exception) {
+                                    message = e.message
+                                        ?: "Something went wrong."
+                                } finally {
+                                    loading = false
                                 }
-
-                                if (result.success) {
-                                    onAuthenticated()
-                                } else {
-                                    message = result.message
-                                }
-                            } catch (e: Exception) {
-                                message = e.message
-                                    ?: "Something went wrong."
-                            } finally {
-                                loading = false
                             }
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    enabled = !loading,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AuthCyan,
-                        contentColor = AuthBg
-                    )
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = AuthBg,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            if (isRegister) "CREATE ACCOUNT"
-                            else "LOGIN",
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
                     }
-                }
-
-                HorizontalDivider(
-                    color = Color.DarkGray
                 )
 
-                TextButton(
-                    onClick = {
-                        isRegister = !isRegister
-                        message = ""
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Spacer(Modifier.height(18.dp))
+
+                TextButton(onClick = {
+                    isRegister = !isRegister
+                    message = ""
+                }) {
                     Text(
                         if (isRegister)
                             "Already have an account? Login"
                         else
-                            "Don't have an account? Register",
+                            "Don't have an account? Sign Up",
                         color = AuthCyan,
                         fontSize = 12.sp
                     )
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(36.dp))
 
             Text(
-                "SECURE • FAST • RELIABLE",
+                "SECURE  •  FAST  •  RELIABLE",
                 color = AuthPurple,
                 fontSize = 10.sp,
                 letterSpacing = 2.sp
             )
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                "Eren's Gaming Shop",
+                color = Color.Gray,
+                fontSize = 10.sp
+            )
         }
     }
-}
-
-@Composable
-private fun AuthField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(icon, contentDescription = null)
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = keyboardType
-        ),
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = authFieldColors()
-    )
-}
-
-@Composable
-private fun authFieldColors() =
-    OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = AuthCyan,
-        unfocusedBorderColor = Color(0xFF39465A),
-        focusedLabelColor = AuthCyan,
-        cursorColor = AuthCyan,
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White
-    )
     

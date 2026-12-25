@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -111,13 +110,19 @@ fun ErenShopApp() {
                 }
             }
         ) { innerPadding ->
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
                 when (selectedTab) {
-                    0 -> HomeScreen()
+
+                    0 -> HomeScreen(
+                        onCheckIdClick = {
+                            selectedTab = 1
+                        }
+                    )
 
                     1 -> CheckIdScreen()
 
@@ -127,8 +132,7 @@ fun ErenShopApp() {
                                 try {
                                     ApiClient.api.logout()
                                 } catch (_: Exception) {
-                                    // Clear the local session even if
-                                    // the logout request fails.
+                                    // Clear local session if logout fails.
                                 } finally {
                                     ApiClient.clearSession()
                                     loggedIn = false
@@ -140,36 +144,6 @@ fun ErenShopApp() {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun HomeScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "EREN'S SHOP",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            text = "Welcome to Eren's Gaming Shop",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = "Game Top-ups & Digital Services",
-            style = MaterialTheme.typography.bodyMedium
-        )
     }
 }
 

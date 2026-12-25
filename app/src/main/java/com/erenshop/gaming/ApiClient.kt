@@ -39,8 +39,16 @@ data class CheckIdRequest(
 
 data class CheckIdResponse(
     val success: Boolean = false,
+    val verified: Boolean? = null,
+    val status: String? = null,
     val message: String? = null,
-    val player_name: String? = null
+    val player_name: String? = null,
+    val region: String? = null,
+    val selected_region: String? = null,
+    val region_from_provider: Boolean? = null,
+    val region_check_available: Boolean? = null,
+    val check_provider: String? = null,
+    val double_diamond_message: String? = null
 )
 
 data class SessionResponse(

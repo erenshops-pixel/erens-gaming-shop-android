@@ -28,10 +28,23 @@ private val NeonPurple = Color(0xFFAA65FF)
 private val SoftWhite = Color(0xFFEAF5FF)
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
+            var authState by remember {
+                mutableStateOf<Boolean?>(null)
+            }
+
+            LaunchedEffect(Unit) {
+                val result = AuthRepository.getProfile(
+                    this@MainActivity
+                )
+
+                authState = result.success
+            }
+
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     background = Background,
@@ -40,7 +53,33 @@ class MainActivity : ComponentActivity() {
                     secondary = NeonPurple
                 )
             ) {
-                ShopApp()
+                when (authState) {
+
+                    null -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Background),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = NeonCyan
+                            )
+                        }
+                    }
+
+                    true -> {
+                        ShopApp()
+                    }
+
+                    false -> {
+                        AuthScreen(
+                            onAuthenticated = {
+                                authState = true
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -48,10 +87,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ShopApp() {
-    var selectedTab by remember { mutableIntStateOf(0) }
+
+    var selectedTab by remember {
+        mutableIntStateOf(0)
+    }
 
     val tabs = listOf(
-        "Home", "Catalog", "History", "Wallet", "Profile"
+        "Home",
+        "Catalog",
+        "History",
+        "Wallet",
+        "Profile"
     )
 
     val icons = listOf(
@@ -70,9 +116,12 @@ fun ShopApp() {
                 contentColor = SoftWhite
             ) {
                 tabs.forEachIndexed { index, label ->
+
                     NavigationBarItem(
                         selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        onClick = {
+                            selectedTab = index
+                        },
                         icon = {
                             Icon(
                                 imageVector = icons[index],
@@ -80,7 +129,10 @@ fun ShopApp() {
                             )
                         },
                         label = {
-                            Text(label, fontSize = 10.sp)
+                            Text(
+                                label,
+                                fontSize = 10.sp
+                            )
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = NeonCyan,
@@ -94,8 +146,13 @@ fun ShopApp() {
             }
         }
     ) { padding ->
+
         when (selectedTab) {
-            0 -> HomeScreen(Modifier.padding(padding))
+
+            0 -> HomeScreen(
+                Modifier.padding(padding)
+            )
+
             else -> ComingSoonScreen(
                 tabs[selectedTab],
                 Modifier.padding(padding)
@@ -105,7 +162,10 @@ fun ShopApp() {
 }
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    modifier: Modifier = Modifier
+) {
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -114,12 +174,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+
                 Column {
                     Text(
                         "EREN'S",
@@ -128,6 +190,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 3.sp
                     )
+
                     Text(
                         "GAMING SHOP",
                         color = SoftWhite,
@@ -161,19 +224,25 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     )
                     .padding(20.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
                     Text(
                         "WELCOME TO",
                         color = NeonCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "Eren's Gaming Shop",
                         color = SoftWhite,
                         fontSize = 23.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "Game Top-up • Digital Products • Gift Cards",
                         color = Color.LightGray,
@@ -226,6 +295,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Text(
                 "Live catalog images and products will be connected to the shop backend.",
                 color = Color.Gray,
@@ -242,14 +312,19 @@ fun StoreCategory(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     accent: Color
 ) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceDark, RoundedCornerShape(14.dp))
+            .background(
+                SurfaceDark,
+                RoundedCornerShape(14.dp)
+            )
             .clickable { }
             .padding(17.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+
         Icon(
             imageVector = icon,
             contentDescription = title,
@@ -257,15 +332,21 @@ fun StoreCategory(
             modifier = Modifier.size(32.dp)
         )
 
-        Spacer(Modifier.width(15.dp))
+        Spacer(
+            Modifier.width(15.dp)
+        )
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+
             Text(
                 title,
                 color = SoftWhite,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
+
             Text(
                 subtitle,
                 color = Color.Gray,
@@ -287,26 +368,36 @@ fun ComingSoonScreen(
     title: String,
     modifier: Modifier = Modifier
 ) {
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Background),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+
             Icon(
                 Icons.Outlined.Construction,
                 contentDescription = null,
                 tint = NeonCyan,
                 modifier = Modifier.size(42.dp)
             )
-            Spacer(Modifier.height(12.dp))
+
+            Spacer(
+                Modifier.height(12.dp)
+            )
+
             Text(
                 title,
                 color = SoftWhite,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Text(
                 "Coming soon",
                 color = Color.Gray,

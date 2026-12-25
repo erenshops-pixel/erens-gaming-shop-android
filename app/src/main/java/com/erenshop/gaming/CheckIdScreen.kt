@@ -1,46 +1,89 @@
+
 package com.erenshop.gaming
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Gamepad
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 private data class CheckGame(
     val name: String,
+    val apiName: String,
     val key: String,
-    val requiresZone: Boolean = false
+    val requiresZone: Boolean = false,
+    val numericPlayerId: Boolean = false
 )
 
 private val checkGames = listOf(
-    CheckGame("Mobile Legends", "mobile_legends", true),
-    CheckGame("PUBG Mobile", "pubg_mobile"),
-    CheckGame("Magic Chess Go Go", "magic_chess_go_go", true),
-    CheckGame("Blood Strike", "blood_strike"),
-    CheckGame("Arena Breakout", "arena_breakout"),
-    CheckGame("Delta Force", "delta_force"),
-    CheckGame("Heartopia", "heartopia"),
-    CheckGame("Racing Master", "racing_master")
+    CheckGame(
+        "Mobile Legends",
+        "Mobile Legends",
+        "ml_global",
+        requiresZone = true,
+        numericPlayerId = true
+    ),
+    CheckGame(
+        "PUBG Mobile",
+        "PUBG Package",
+        "pubg_package",
+        numericPlayerId = true
+    ),
+    CheckGame(
+        "Magic Chess Go Go",
+        "Magic Chess: Go Go",
+        "mcgg_global",
+        requiresZone = true,
+        numericPlayerId = true
+    ),
+    CheckGame(
+        "Blood Strike",
+        "Blood Strike",
+        "blood_strike"
+    ),
+    CheckGame(
+        "Arena Breakout",
+        "Arena Breakout",
+        "arena_breakout"
+    ),
+    CheckGame(
+        "Delta Force",
+        "Delta Force",
+        "delta_force"
+    ),
+    CheckGame(
+        "Heartopia",
+        "Heartopia",
+        "heartopia"
+    ),
+    CheckGame(
+        "Racing Master",
+        "Racing Master",
+        "racing_master"
+    )
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckIdScreen() {
-    var selectedGame by remember { mutableStateOf(checkGames.first()) }
+    var selectedGame by remember {
+        mutableStateOf(checkGames.first())
+    }
+
     var playerId by remember { mutableStateOf("") }
     var zoneId by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var result by remember { mutableStateOf<CheckIdResponse?>(null) }
+    var result by remember {
+        mutableStateOf<CheckIdResponse?>(null)
+    }
 
     val repository = remember { ShopRepository() }
     val scope = rememberCoroutineScope()
@@ -67,7 +110,9 @@ fun CheckIdScreen() {
         item {
             ExposedDropdownMenuBox(
                 expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
+                onExpandedChange = {
+                    expanded = !expanded
+                }
             ) {
                 OutlinedTextField(
                     value = selectedGame.name,
@@ -92,11 +137,15 @@ fun CheckIdScreen() {
 
                 ExposedDropdownMenu(
                     expanded = expanded,
-                    onDismissRequest = { expanded = false }
+                    onDismissRequest = {
+                        expanded = false
+                    }
                 ) {
                     checkGames.forEach { game ->
                         DropdownMenuItem(
-                            text = { Text(game.name) },
+                            text = {
+                                Text(game.name)
+                            },
                             onClick = {
                                 selectedGame = game
                                 expanded = false
@@ -121,7 +170,8 @@ fun CheckIdScreen() {
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Player ID") },
-                singleLine = true
+                singleLine = true,
+                enabled = !loading
             )
         }
 
@@ -136,7 +186,8 @@ fun CheckIdScreen() {
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Zone ID") },
-                    singleLine = true
+                    singleLine = true,
+                    enabled = !loading
                 )
             }
         }
@@ -144,14 +195,37 @@ fun CheckIdScreen() {
         item {
             Button(
                 onClick = {
-                    if (playerId.isBlank()) {
+                    val cleanPlayerId = playerId.trim()
+                    val cleanZoneId = zoneId.trim()
+
+                    if (cleanPlayerId.isBlank()) {
                         error = "Please enter Player ID"
                         return@Button
                     }
 
-                    if (selectedGame.requiresZone && zoneId.isBlank()) {
-                        error = "Please enter Zone ID"
+                    if (cleanPlayerId.length > 64) {
+                        error = "Player ID must not exceed 64 characters"
                         return@Button
+                    }
+
+                    if (
+                        selectedGame.numericPlayerId &&
+                        !cleanPlayerId.all { it.isDigit() }
+                    ) {
+                        error = "Please enter a valid numeric Player ID"
+                        return@Button
+                    }
+
+                    if (selectedGame.requiresZone) {
+                        if (cleanZoneId.isBlank()) {
+                            error = "Please enter Zone ID"
+                            return@Button
+                        }
+
+                        if (!cleanZoneId.all { it.isDigit() }) {
+                            error = "Zone ID must contain numbers only"
+                            return@Button
+                        }
                     }
 
                     scope.launch {
@@ -159,19 +233,25 @@ fun CheckIdScreen() {
                         error = null
                         result = null
 
-                        val response = repository.checkPlayerId(
-                            game = selectedGame.name,
-                            gameKey = selectedGame.key,
-                            playerId = playerId,
-                            serverId = zoneId
-                        )
+                        try {
+                            val response = repository.checkPlayerId(
+                                game = selectedGame.apiName,
+                                gameKey = selectedGame.key,
+                                playerId = cleanPlayerId,
+                                serverId = cleanZoneId
+                            )
 
-                        loading = false
-
-                        response.onSuccess {
-                            result = it
-                        }.onFailure {
-                            error = it.message ?: "Unable to check Player ID"
+                            response.onSuccess {
+                                result = it
+                            }.onFailure {
+                                error = it.message
+                                    ?: "Unable to check Player ID"
+                            }
+                        } catch (e: Exception) {
+                            error = e.message
+                                ?: "Unable to check Player ID"
+                        } finally {
+                            loading = false
                         }
                     }
                 },
@@ -190,7 +270,9 @@ fun CheckIdScreen() {
                         Icons.Outlined.CheckCircle,
                         contentDescription = null
                     )
+
                     Spacer(Modifier.width(8.dp))
+
                     Text("CHECK ID")
                 }
             }
@@ -199,7 +281,7 @@ fun CheckIdScreen() {
         if (error != null) {
             item {
                 Text(
-                    text = error!!,
+                    text = error.orEmpty(),
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -221,10 +303,11 @@ fun CheckIdScreen() {
                         )
 
                         Text(
-                            text = result!!.message ?: "ID check completed"
+                            text = result?.message
+                                ?: "ID check completed"
                         )
 
-                        result!!.player_name?.let { playerName ->
+                        result?.player_name?.let { playerName ->
                             Text(
                                 text = "Player Name: $playerName",
                                 style = MaterialTheme.typography.titleMedium

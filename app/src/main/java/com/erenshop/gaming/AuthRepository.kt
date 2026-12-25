@@ -19,7 +19,11 @@ object AuthRepository {
         password: String
     ): AuthResponse {
 
-        if (username.isBlank() || email.isBlank() || password.isBlank()) {
+        if (
+            username.isBlank() ||
+            email.isBlank() ||
+            password.isBlank()
+        ) {
             return AuthResponse(
                 false,
                 "Please fill in all fields."
@@ -52,7 +56,10 @@ object AuthRepository {
         password: String
     ): AuthResponse {
 
-        if (identity.isBlank() || password.isBlank()) {
+        if (
+            identity.isBlank() ||
+            password.isBlank()
+        ) {
             return AuthResponse(
                 false,
                 "Enter your username or email and password."
@@ -107,9 +114,7 @@ object AuthRepository {
             path = "/logout"
         )
 
-        if (result.success) {
-            ApiClient.logout(context)
-        }
+        ApiClient.logout(context)
 
         return parseResponse(result)
     }
@@ -127,7 +132,13 @@ object AuthRepository {
             json = body
         )
 
-        return parseResponse(result)
+        val response = parseResponse(result)
+
+        if (response.success) {
+            ApiClient.markSessionStarted(context)
+        }
+
+        return response
     }
 
     private fun parseResponse(
@@ -135,11 +146,16 @@ object AuthRepository {
     ): AuthResponse {
 
         return try {
+
             val json = JSONObject(result.body)
 
             val message = json.optString(
                 "message",
-                if (result.success) "Success" else "Request failed."
+                if (result.success) {
+                    "Success"
+                } else {
+                    "Request failed."
+                }
             )
 
             AuthResponse(

@@ -137,14 +137,38 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
 
                 Spacer(Modifier.height(30.dp))
 
-                AuthActionButton(
-                    text = "Continue with Google",
-                    icon = Icons.Outlined.AccountCircle,
-                    outlined = true,
-                    onClick = {
-                        message = "Google Sign-In is not connected yet."
-                    }
-                )
+                                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    AuthActionButton(
+                        text = "Continue with Google",
+                        icon = Icons.Outlined.AccountCircle,
+                        outlined = true,
+                        onClick = {
+                            message = "Google Sign-In Coming Soon."
+                        }
+                    )
+
+                    Text(
+                        text = "Temporary Unuse",
+                        color = Color(0xFFFF5252),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(y = (-8).dp)
+                            .background(
+                                AuthBackground,
+                                RoundedCornerShape(4.dp)
+                            )
+                            .padding(
+                                horizontal = 6.dp,
+                                vertical = 2.dp
+                            )
+                    )
+                }
 
                 Spacer(Modifier.height(14.dp))
 
@@ -185,7 +209,7 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                 }
             } else {
 
-                                Row(
+                Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -407,7 +431,7 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                 }
             }
 
-                        Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(36.dp))
 
             Text(
                 "SECURE  •  FAST  •  RELIABLE",
@@ -418,25 +442,11 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    Icons.Outlined.VerifiedUser,
-                    contentDescription = "Verified",
-                    tint = AuthCyan,
-                    modifier = Modifier.size(13.dp)
-                )
-
-                Spacer(Modifier.width(5.dp))
-
-                Text(
-                    "Powered by 熱•| єяєη ιѕη'т 4υ",
-                    color = Color.Gray,
-                    fontSize = 10.sp
-                )
-            }
+            Text(
+                "Eren's Gaming Shop",
+                color = Color.Gray,
+                fontSize = 10.sp
+            )
         }
     }
 

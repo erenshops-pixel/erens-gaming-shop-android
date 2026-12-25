@@ -30,6 +30,7 @@ fun AuthScreen(
     var promoCode by remember { mutableStateOf("") }
 
     var error by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
@@ -75,6 +76,7 @@ fun AuthScreen(
                     onValueChange = {
                         username = it
                         error = null
+                        successMessage = null
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Username") },
@@ -91,6 +93,7 @@ fun AuthScreen(
                     onValueChange = {
                         email = it
                         error = null
+                        successMessage = null
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Email") },
@@ -105,6 +108,7 @@ fun AuthScreen(
                     onValueChange = {
                         identity = it
                         error = null
+                        successMessage = null
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Email or Username") },
@@ -122,6 +126,7 @@ fun AuthScreen(
                 onValueChange = {
                     password = it
                     error = null
+                    successMessage = null
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Password") },
@@ -168,6 +173,14 @@ fun AuthScreen(
                 )
             }
 
+            if (successMessage != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = successMessage.orEmpty(),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
             Spacer(Modifier.height(20.dp))
 
             Button(
@@ -193,27 +206,38 @@ fun AuthScreen(
                     scope.launch {
                         loading = true
                         error = null
+                        successMessage = null
 
                         try {
-                            val result = if (isRegister) {
-                                repository.register(
+                            if (isRegister) {
+                                val result = repository.register(
                                     username = username,
                                     email = email,
                                     password = password,
                                     referralCode = referralCode,
                                     promoCode = promoCode
                                 )
+
+                                result.onSuccess {
+                                    identity = email.trim()
+                                    password = ""
+                                    isRegister = false
+                                    successMessage =
+                                        "Registration successful. Please login."
+                                }.onFailure {
+                                    error = it.message ?: "Registration failed"
+                                }
                             } else {
-                                repository.login(
+                                val result = repository.login(
                                     identity = identity,
                                     password = password
                                 )
-                            }
 
-                            result.onSuccess {
-                                onLoginSuccess()
-                            }.onFailure {
-                                error = it.message ?: "Request failed"
+                                result.onSuccess {
+                                    onLoginSuccess()
+                                }.onFailure {
+                                    error = it.message ?: "Login failed"
+                                }
                             }
                         } finally {
                             loading = false
@@ -241,6 +265,7 @@ fun AuthScreen(
                 onClick = {
                     isRegister = !isRegister
                     error = null
+                    successMessage = null
                 },
                 enabled = !loading
             ) {

@@ -1,4 +1,3 @@
-
 package com.erenshop.gaming
 
 import android.os.Bundle
@@ -70,7 +69,9 @@ class MainActivity : ComponentActivity() {
             ) {
                 when (authenticated) {
                     null -> Box(
-                        Modifier.fillMaxSize().background(Background),
+                        Modifier
+                            .fillMaxSize()
+                            .background(Background),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(color = NeonCyan)
@@ -96,13 +97,30 @@ fun ShopApp(onLogout: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
 
     var selectedTab by remember { mutableIntStateOf(0) }
-    var catalogCategory by remember { mutableStateOf("GAME TOP-UP") }
-    var games by remember { mutableStateOf<List<ShopGame>>(emptyList()) }
-    var products by remember { mutableStateOf<List<ShopProduct>>(emptyList()) }
-    var selectedGame by remember { mutableStateOf<ShopGame?>(null) }
-    var selectedProduct by remember { mutableStateOf<ShopProduct?>(null) }
+    var catalogCategory by remember {
+        mutableStateOf("GAME TOP-UP")
+    }
 
-    var account by remember { mutableStateOf<ShopResponse?>(null) }
+    var games by remember {
+        mutableStateOf<List<ShopGame>>(emptyList())
+    }
+
+    var products by remember {
+        mutableStateOf<List<ShopProduct>>(emptyList())
+    }
+
+    var selectedGame by remember {
+        mutableStateOf<ShopGame?>(null)
+    }
+
+    var selectedProduct by remember {
+        mutableStateOf<ShopProduct?>(null)
+    }
+
+    var account by remember {
+        mutableStateOf<ShopResponse?>(null)
+    }
+
     var loading by remember { mutableStateOf(false) }
     var accountLoading by remember { mutableStateOf(false) }
     var deleteDialog by remember { mutableStateOf(false) }
@@ -116,21 +134,27 @@ fun ShopApp(onLogout: () -> Unit) {
     fun loadAccount() {
         scope.launch {
             accountLoading = true
+
             val result = ShopRepository.getAccount(context)
             account = result
+
             accountLoading = false
 
-            if (!result.success) message(result.message)
+            if (!result.success) {
+                message(result.message)
+            }
         }
     }
 
     fun loadGames() {
         scope.launch {
             loading = true
+
             val result = ShopRepository.getGames(context)
 
             if (result.success) {
                 games = ShopRepository.readGames(result)
+
                 if (selectedGame == null) {
                     selectedGame = games.firstOrNull()
                 }
@@ -148,7 +172,10 @@ fun ShopApp(onLogout: () -> Unit) {
             products = emptyList()
             loading = true
 
-            val result = ShopRepository.getProducts(context, game.key)
+            val result = ShopRepository.getProducts(
+                context,
+                game.key
+            )
 
             if (result.success) {
                 products = ShopRepository.readProducts(result)
@@ -167,7 +194,11 @@ fun ShopApp(onLogout: () -> Unit) {
 
     LaunchedEffect(selectedGame?.key) {
         val game = selectedGame ?: return@LaunchedEffect
-        val result = ShopRepository.getProducts(context, game.key)
+
+        val result = ShopRepository.getProducts(
+            context,
+            game.key
+        )
 
         if (result.success) {
             products = ShopRepository.readProducts(result)
@@ -188,9 +219,15 @@ fun ShopApp(onLogout: () -> Unit) {
     )
 
     val visibleGames = when (catalogCategory) {
-        "DIGITAL" -> games.filter { it.key in digitalKeys }
+        "DIGITAL" -> games.filter {
+            it.key in digitalKeys
+        }
+
         "GIFT CARD" -> giftGames
-        else -> games.filter { it.key !in digitalKeys }
+
+        else -> games.filter {
+            it.key !in digitalKeys
+        }
     }
 
     val profile = ShopRepository.accountProfile(
@@ -208,7 +245,11 @@ fun ShopApp(onLogout: () -> Unit) {
                 contentColor = SoftWhite
             ) {
                 val labels = listOf(
-                    "Home", "Catalog", "History", "Wallet", "Profile"
+                    "Home",
+                    "Catalog",
+                    "History",
+                    "Wallet",
+                    "Profile"
                 )
 
                 val icons = listOf(
@@ -224,11 +265,20 @@ fun ShopApp(onLogout: () -> Unit) {
                         selected = selectedTab == index,
                         onClick = {
                             selectedTab = index
-                            if (index == 1 && games.isEmpty()) loadGames()
-                            if (index >= 2) loadAccount()
+
+                            if (index == 1 && games.isEmpty()) {
+                                loadGames()
+                            }
+
+                            if (index >= 2) {
+                                loadAccount()
+                            }
                         },
                         icon = {
-                            Icon(icons[index], contentDescription = label)
+                            Icon(
+                                icons[index],
+                                contentDescription = label
+                            )
                         },
                         label = {
                             Text(label, fontSize = 10.sp)
@@ -246,14 +296,17 @@ fun ShopApp(onLogout: () -> Unit) {
         }
     ) { padding ->
         Box(
-            Modifier.fillMaxSize()
+            Modifier
+                .fillMaxSize()
                 .padding(padding)
                 .background(Background)
         ) {
             when (selectedTab) {
                 0 -> HomeScreen(
                     profile = profile,
-                    onCatalog = { selectedTab = 1 },
+                    onCatalog = {
+                        selectedTab = 1
+                    },
                     onCategory = {
                         catalogCategory = it
                         selectedTab = 1
@@ -271,35 +324,49 @@ fun ShopApp(onLogout: () -> Unit) {
                     selectedGame = selectedGame,
                     products = products,
                     loading = loading,
-                    onSelectGame = { loadProducts(it) },
-                    onSelectProduct = { selectedProduct = it },
-                    onRefresh = { loadGames() }
+                    onSelectGame = {
+                        loadProducts(it)
+                    },
+                    onSelectProduct = {
+                        selectedProduct = it
+                    },
+                    onRefresh = {
+                        loadGames()
+                    }
                 )
 
                 2 -> HistoryScreen(
                     account = account,
                     loading = accountLoading,
-                    onRefresh = { loadAccount() }
+                    onRefresh = {
+                        loadAccount()
+                    }
                 )
 
                 3 -> WalletScreen(
                     profile = profile,
                     account = account,
                     loading = accountLoading,
-                    onRefresh = { loadAccount() }
+                    onRefresh = {
+                        loadAccount()
+                    }
                 )
 
                 4 -> ProfileScreen(
                     profile = profile,
                     loading = accountLoading,
-                    onRefresh = { loadAccount() },
+                    onRefresh = {
+                        loadAccount()
+                    },
                     onLogout = {
                         scope.launch {
                             AuthRepository.logout(context)
                             onLogout()
                         }
                     },
-                    onDelete = { deleteDialog = true }
+                    onDelete = {
+                        deleteDialog = true
+                    }
                 )
             }
         }
@@ -312,8 +379,12 @@ fun ShopApp(onLogout: () -> Unit) {
             OrderDialog(
                 game = game,
                 product = product,
-                onDismiss = { selectedProduct = null },
-                onMessage = { message(it) },
+                onDismiss = {
+                    selectedProduct = null
+                },
+                onMessage = {
+                    message(it)
+                },
                 onCompleted = {
                     selectedProduct = null
                     loadAccount()
@@ -325,8 +396,12 @@ fun ShopApp(onLogout: () -> Unit) {
 
     if (deleteDialog) {
         DeleteAccountDialog(
-            onDismiss = { deleteDialog = false },
-            onMessage = { message(it) },
+            onDismiss = {
+                deleteDialog = false
+            },
+            onMessage = {
+                message(it)
+            },
             onDeleted = {
                 deleteDialog = false
                 onLogout()
@@ -342,7 +417,9 @@ fun HomeScreen(
     onCategory: (String) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 17.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 17.dp),
         contentPadding = PaddingValues(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -360,6 +437,7 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 3.sp
                     )
+
                     Text(
                         "GAMING SHOP",
                         color = SoftWhite,
@@ -379,22 +457,29 @@ fun HomeScreen(
 
         item {
             Box(
-                Modifier.fillMaxWidth()
+                Modifier
+                    .fillMaxWidth()
                     .background(
                         Brush.linearGradient(
-                            listOf(Color(0xFF123B52), Color(0xFF30204F))
+                            listOf(
+                                Color(0xFF123B52),
+                                Color(0xFF30204F)
+                            )
                         ),
                         RoundedCornerShape(15.dp)
                     )
                     .padding(20.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         "WELCOME BACK",
                         color = NeonCyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         profile?.optString("account_name")
                             ?.takeIf { it.isNotBlank() } ?: "Gamer",
@@ -402,11 +487,13 @@ fun HomeScreen(
                         fontSize = 23.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "Game Top-up • Digital Products • Gift Cards",
                         color = Muted,
                         fontSize = 11.sp
                     )
+
                     OutlinedButton(
                         onClick = onCatalog,
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -414,7 +501,9 @@ fun HomeScreen(
                         )
                     ) {
                         Text("Explore Catalog")
+
                         Spacer(Modifier.width(7.dp))
+
                         Icon(
                             Icons.Outlined.ArrowForward,
                             contentDescription = null
@@ -435,10 +524,10 @@ fun HomeScreen(
 
         item {
             StoreCategory(
-                "GAME TOP-UP",
-                "Top up your favorite games",
-                Icons.Outlined.SportsEsports,
-                NeonCyan
+                title = "GAME TOP-UP",
+                subtitle = "Top up your favorite games",
+                icon = Icons.Outlined.SportsEsports,
+                accent = NeonCyan
             ) {
                 onCategory("GAME TOP-UP")
             }
@@ -446,10 +535,10 @@ fun HomeScreen(
 
         item {
             StoreCategory(
-                "DIGITAL",
-                "Premium apps and digital services",
-                Icons.Outlined.Storefront,
-                NeonPurple
+                title = "DIGITAL",
+                subtitle = "Premium apps and digital services",
+                icon = Icons.Outlined.Storefront,
+                accent = NeonPurple
             ) {
                 onCategory("DIGITAL")
             }
@@ -457,10 +546,10 @@ fun HomeScreen(
 
         item {
             StoreCategory(
-                "GIFT CARD",
-                "Digital gift cards and vouchers",
-                Icons.Outlined.CardGiftcard,
-                Gold
+                title = "GIFT CARD",
+                subtitle = "Digital gift cards and vouchers",
+                icon = Icons.Outlined.CardGiftcard,
+                accent = Gold
             ) {
                 onCategory("GIFT CARD")
             }
@@ -477,8 +566,12 @@ fun StoreCategory(
     onClick: () -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth()
-            .background(SurfaceDark, RoundedCornerShape(13.dp))
+        Modifier
+            .fillMaxWidth()
+            .background(
+                SurfaceDark,
+                RoundedCornerShape(13.dp)
+            )
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -499,7 +592,12 @@ fun StoreCategory(
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
-            Text(subtitle, color = Muted, fontSize = 11.sp)
+
+            Text(
+                subtitle,
+                color = Muted,
+                fontSize = 11.sp
+            )
         }
 
         Icon(
@@ -510,7 +608,6 @@ fun StoreCategory(
         )
     }
 }
-
 
 @Composable
 fun CatalogScreen(
@@ -525,7 +622,9 @@ fun CatalogScreen(
     onRefresh: () -> Unit
 ) {
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp),
         contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -553,8 +652,15 @@ fun CatalogScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("GAME TOP-UP", "DIGITAL", "GIFT CARD").forEach { tab ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf(
+                    "GAME TOP-UP",
+                    "DIGITAL",
+                    "GIFT CARD"
+                ).forEach { tab ->
+
                     val accent = when (tab) {
                         "DIGITAL" -> NeonPurple
                         "GIFT CARD" -> Gold
@@ -563,8 +669,15 @@ fun CatalogScreen(
 
                     FilterChip(
                         selected = category == tab,
-                        onClick = { onCategory(tab) },
-                        label = { Text(tab, fontSize = 10.sp) },
+                        onClick = {
+                            onCategory(tab)
+                        },
+                        label = {
+                            Text(
+                                tab,
+                                fontSize = 10.sp
+                            )
+                        },
                         leadingIcon = {
                             Icon(
                                 when (tab) {
@@ -577,7 +690,8 @@ fun CatalogScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = accent.copy(alpha = 0.15f),
+                            selectedContainerColor =
+                                accent.copy(alpha = 0.15f),
                             selectedLabelColor = accent,
                             selectedLeadingIconColor = accent,
                             labelColor = Muted
@@ -596,16 +710,27 @@ fun CatalogScreen(
             }
         }
 
-        items(games, key = { it.key }) { game ->
+        items(
+            items = games,
+            key = { it.key }
+        ) { game ->
+
             val selected = selectedGame?.key == game.key
 
             Row(
-                Modifier.fillMaxWidth()
+                Modifier
+                    .fillMaxWidth()
                     .background(
-                        if (selected) Color(0xFF153448) else SurfaceDark,
+                        if (selected) {
+                            Color(0xFF153448)
+                        } else {
+                            SurfaceDark
+                        },
                         RoundedCornerShape(12.dp)
                     )
-                    .clickable { onSelectGame(game) }
+                    .clickable {
+                        onSelectGame(game)
+                    }
                     .padding(15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -668,11 +793,16 @@ fun CatalogScreen(
             }
         }
 
-        items(products, key = { it.code }) { product ->
+        items(
+            items = products,
+            key = { it.code }
+        ) { product ->
             ProductCard(
                 product = product,
                 category = category,
-                onClick = { onSelectProduct(product) }
+                onClick = {
+                    onSelectProduct(product)
+                }
             )
         }
     }
@@ -712,7 +842,8 @@ fun ProductCard(
                     )
                 } else {
                     Box(
-                        Modifier.size(65.dp)
+                        Modifier
+                            .size(65.dp)
                             .background(
                                 SurfaceLight,
                                 RoundedCornerShape(10.dp)
@@ -763,7 +894,8 @@ fun ProductCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Box(
-                        Modifier.size(7.dp)
+                        Modifier
+                            .size(7.dp)
                             .background(
                                 if (product.stock > 0) Green else Red,
                                 RoundedCornerShape(50)
@@ -807,7 +939,6 @@ fun ProductCard(
     }
 }
 
-
 @Composable
 fun OrderDialog(
     game: ShopGame,
@@ -832,7 +963,9 @@ fun OrderDialog(
         mutableStateMapOf<String, String>()
     }
 
-    var quote by remember { mutableStateOf<ShopResponse?>(null) }
+    var quote by remember {
+        mutableStateOf<ShopResponse?>(null)
+    }
 
     fun requestQuote() {
         scope.launch {
@@ -841,7 +974,7 @@ fun OrderDialog(
                 gameKey = game.key,
                 productCode = product.code,
                 quantity = quantity.toIntOrNull(),
-                amountUsd = amount.toDoubleOrNull()
+                amountUsd = amount.toDoubleOrNull()?.toString()
             )
 
             quote = result
@@ -897,8 +1030,12 @@ fun OrderDialog(
                     item {
                         OutlinedTextField(
                             value = quantity,
-                            onValueChange = { quantity = it },
-                            label = { Text("Quantity") },
+                            onValueChange = {
+                                quantity = it
+                            },
+                            label = {
+                                Text("Quantity")
+                            },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number
                             ),
@@ -912,8 +1049,12 @@ fun OrderDialog(
                     item {
                         OutlinedTextField(
                             value = amount,
-                            onValueChange = { amount = it },
-                            label = { Text("Amount (USD)") },
+                            onValueChange = {
+                                amount = it
+                            },
+                            label = {
+                                Text("Amount (USD)")
+                            },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal
                             ),
@@ -934,8 +1075,12 @@ fun OrderDialog(
                 item {
                     OutlinedTextField(
                         value = playerId,
-                        onValueChange = { playerId = it },
-                        label = { Text("Player ID") },
+                        onValueChange = {
+                            playerId = it
+                        },
+                        label = {
+                            Text("Player ID")
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -944,8 +1089,12 @@ fun OrderDialog(
                 item {
                     OutlinedTextField(
                         value = serverId,
-                        onValueChange = { serverId = it },
-                        label = { Text("Server ID (if required)") },
+                        onValueChange = {
+                            serverId = it
+                        },
+                        label = {
+                            Text("Server ID (if required)")
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -954,8 +1103,12 @@ fun OrderDialog(
                 item {
                     OutlinedTextField(
                         value = username,
-                        onValueChange = { username = it },
-                        label = { Text("Username (if required)") },
+                        onValueChange = {
+                            username = it
+                        },
+                        label = {
+                            Text("Username (if required)")
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -964,16 +1117,22 @@ fun OrderDialog(
                 items(
                     (0 until product.requiredFields.length()).toList()
                 ) { index ->
+
                     val field = product.requiredFields.optJSONObject(index)
                     val key = field?.optString("key").orEmpty()
+
                     val label = field?.optString("label")
                         ?.takeIf { it.isNotBlank() } ?: key
 
                     if (key.isNotBlank()) {
                         OutlinedTextField(
                             value = inputs[key] ?: "",
-                            onValueChange = { inputs[key] = it },
-                            label = { Text(label) },
+                            onValueChange = {
+                                inputs[key] = it
+                            },
+                            label = {
+                                Text(label)
+                            },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -983,8 +1142,12 @@ fun OrderDialog(
                 item {
                     OutlinedTextField(
                         value = promoCode,
-                        onValueChange = { promoCode = it },
-                        label = { Text("Promo Code (optional)") },
+                        onValueChange = {
+                            promoCode = it
+                        },
+                        label = {
+                            Text("Promo Code (optional)")
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -997,12 +1160,18 @@ fun OrderDialog(
                         fontWeight = FontWeight.SemiBold
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf("MMK", "USDT").forEach { currency ->
                             FilterChip(
                                 selected = walletCurrency == currency,
-                                onClick = { walletCurrency = currency },
-                                label = { Text(currency) }
+                                onClick = {
+                                    walletCurrency = currency
+                                },
+                                label = {
+                                    Text(currency)
+                                }
                             )
                         }
                     }
@@ -1010,7 +1179,9 @@ fun OrderDialog(
 
                 item {
                     OutlinedButton(
-                        onClick = { requestQuote() },
+                        onClick = {
+                            requestQuote()
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Check Price")
@@ -1030,7 +1201,9 @@ fun OrderDialog(
                 item {
                     Button(
                         onClick = {
-                            if (submitting) return@Button
+                            if (submitting) {
+                                return@Button
+                            }
 
                             scope.launch {
                                 submitting = true
@@ -1042,10 +1215,10 @@ fun OrderDialog(
                                     playerId = playerId,
                                     serverId = serverId,
                                     username = username,
-                                    walletCurrency = walletCurrency,
-                                    inputs = inputs.toMap(),
                                     quantity = quantity.toIntOrNull(),
-                                    amountUsd = amount.toDoubleOrNull(),
+                                    amountUsd = amount.toDoubleOrNull()?.toString(),
+                                    walletCurrency = walletCurrency,
+                                    fulfillmentData = JSONObject(inputs.toMap()),
                                     promoCode = promoCode
                                 )
 
@@ -1095,7 +1268,9 @@ fun HistoryScreen(
     )
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         contentPadding = PaddingValues(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1123,7 +1298,9 @@ fun HistoryScreen(
         }
 
         if (loading) {
-            item { LoadingLine("Loading order history...") }
+            item {
+                LoadingLine("Loading order history...")
+            }
         } else if (orders.length() == 0) {
             item {
                 EmptyMessage(
@@ -1132,7 +1309,9 @@ fun HistoryScreen(
                 )
             }
         } else {
-            items((0 until orders.length()).toList()) { index ->
+            items(
+                (0 until orders.length()).toList()
+            ) { index ->
                 RecordCard(
                     record = orders.optJSONObject(index) ?: JSONObject(),
                     title = "Order"
@@ -1165,7 +1344,9 @@ fun WalletScreen(
     val usdtBalance = profile?.optDouble("balance_usdt", 0.0) ?: 0.0
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(16.dp),
         contentPadding = PaddingValues(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -1218,7 +1399,9 @@ fun WalletScreen(
         }
 
         if (loading) {
-            item { LoadingLine("Loading wallet records...") }
+            item {
+                LoadingLine("Loading wallet records...")
+            }
         } else if (deposits.length() == 0) {
             item {
                 EmptyMessage(
@@ -1227,10 +1410,12 @@ fun WalletScreen(
                 )
             }
         } else {
-            items((0 until deposits.length()).toList()) { index ->
+            items(
+                (0 until deposits.length()).toList()
+            ) { index ->
                 RecordCard(
-                    deposits.optJSONObject(index) ?: JSONObject(),
-                    "Deposit"
+                    record = deposits.optJSONObject(index) ?: JSONObject(),
+                    title = "Deposit"
                 )
             }
         }
@@ -1244,10 +1429,12 @@ fun WalletScreen(
             )
         }
 
-        items((0 until transactions.length()).toList()) { index ->
+        items(
+            (0 until transactions.length()).toList()
+        ) { index ->
             RecordCard(
-                transactions.optJSONObject(index) ?: JSONObject(),
-                "Transaction"
+                record = transactions.optJSONObject(index) ?: JSONObject(),
+                title = "Transaction"
             )
         }
 
@@ -1260,10 +1447,12 @@ fun WalletScreen(
             )
         }
 
-        items((0 until usdtTransactions.length()).toList()) { index ->
+        items(
+            (0 until usdtTransactions.length()).toList()
+        ) { index ->
             RecordCard(
-                usdtTransactions.optJSONObject(index) ?: JSONObject(),
-                "USDT Transaction"
+                record = usdtTransactions.optJSONObject(index) ?: JSONObject(),
+                title = "USDT Transaction"
             )
         }
     }
@@ -1278,7 +1467,9 @@ fun ProfileScreen(
     onDelete: () -> Unit
 ) {
     LazyColumn(
-        Modifier.fillMaxSize().padding(17.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(17.dp),
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -1304,7 +1495,9 @@ fun ProfileScreen(
                     Icons.Outlined.Refresh,
                     contentDescription = null
                 )
+
                 Spacer(Modifier.width(8.dp))
+
                 Text("Refresh Profile")
             }
         }
@@ -1322,7 +1515,9 @@ fun ProfileScreen(
                     Icons.Outlined.Logout,
                     contentDescription = null
                 )
+
                 Spacer(Modifier.width(8.dp))
+
                 Text("Log Out")
             }
         }
@@ -1339,7 +1534,9 @@ fun ProfileScreen(
                     Icons.Outlined.DeleteForever,
                     contentDescription = null
                 )
+
                 Spacer(Modifier.width(8.dp))
+
                 Text("Delete Account")
             }
         }
@@ -1347,6 +1544,260 @@ fun ProfileScreen(
         item {
             if (loading) {
                 LoadingLine("Refreshing profile...")
+            }
+        }
+    }
+}
+
+@Composable
+fun BalanceCard(
+    title: String,
+    balance: String,
+    accent: Color
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceDark
+        )
+    ) {
+        Column(
+            Modifier.padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                title,
+                color = Muted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                balance,
+                color = accent,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun LoadingLine(message: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            color = NeonCyan,
+            strokeWidth = 2.dp
+        )
+
+        Spacer(Modifier.width(10.dp))
+
+        Text(
+            message,
+            color = Muted,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+fun EmptyMessage(
+    title: String,
+    subtitle: String
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                SurfaceDark,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Icon(
+            Icons.Outlined.Inbox,
+            contentDescription = null,
+            tint = Muted,
+            modifier = Modifier.size(30.dp)
+        )
+
+        Text(
+            title,
+            color = SoftWhite,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
+        )
+
+        Text(
+            subtitle,
+            color = Muted,
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+fun RecordCard(
+    record: JSONObject,
+    title: String
+) {
+    val preferredKeys = listOf(
+        "order_id",
+        "transaction_id",
+        "deposit_id",
+        "product_name",
+        "product",
+        "game_name",
+        "amount",
+        "amount_mmk",
+        "amount_usdt",
+        "currency",
+        "status",
+        "created_at",
+        "date",
+        "description",
+        "type"
+    )
+
+    val values = mutableListOf<Pair<String, String>>()
+
+    preferredKeys.forEach { key ->
+        if (record.has(key) && !record.isNull(key)) {
+            val value = record.optString(key, "")
+
+            if (value.isNotBlank()) {
+                values.add(key to value)
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceDark
+        )
+    ) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                title.uppercase(Locale.US),
+                color = NeonCyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (values.isEmpty()) {
+                Text(
+                    "Record information unavailable",
+                    color = Muted,
+                    fontSize = 12.sp
+                )
+            } else {
+                values.forEach { (key, value) ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            key.replace("_", " ")
+                                .uppercase(Locale.US),
+                            color = Muted,
+                            fontSize = 10.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Text(
+                            value,
+                            color = if (key == "status") {
+                                when (value.lowercase(Locale.US)) {
+                                    "success",
+                                    "completed",
+                                    "approved" -> Green
+
+                                    "failed",
+                                    "rejected",
+                                    "cancelled" -> Red
+
+                                    else -> SoftWhite
+                                }
+                            } else {
+                                SoftWhite
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileInfo(profile: JSONObject?) {
+    val fields = listOf(
+        "account_name" to "Account Name",
+        "username" to "Username",
+        "email" to "Email",
+        "telegram_id" to "Telegram ID",
+        "phone" to "Phone"
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(13.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceDark
+        )
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Icon(
+                Icons.Outlined.AccountCircle,
+                contentDescription = null,
+                tint = NeonCyan,
+                modifier = Modifier.size(42.dp)
+            )
+
+            fields.forEach { (key, label) ->
+                val value = profile?.optString(key).orEmpty()
+
+                if (value.isNotBlank() && value != "null") {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            label,
+                            color = Muted,
+                            fontSize = 10.sp
+                        )
+
+                        Text(
+                            value,
+                            color = SoftWhite,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
     }
@@ -1366,7 +1817,9 @@ fun DeleteAccountDialog(
 
     AlertDialog(
         onDismissRequest = {
-            if (!deleting) onDismiss()
+            if (!deleting) {
+                onDismiss()
+            }
         },
         containerColor = SurfaceDark,
         title = {
@@ -1377,7 +1830,9 @@ fun DeleteAccountDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     "This action cannot be undone. Enter your password to confirm.",
                     color = SoftWhite
@@ -1385,8 +1840,12 @@ fun DeleteAccountDialog(
 
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Password") },
+                    onValueChange = {
+                        password = it
+                    },
+                    label = {
+                        Text("Password")
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1427,8 +1886,12 @@ fun DeleteAccountDialog(
                 enabled = !deleting,
                 onClick = onDismiss
             ) {
-                Text("Cancel", color = Muted)
+                Text(
+                    "Cancel",
+                    color = Muted
+                )
             }
         }
-        
+    )
+}
 

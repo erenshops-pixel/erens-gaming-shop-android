@@ -1,4 +1,3 @@
-
 package com.erenshop.gaming
 
 import androidx.compose.foundation.background
@@ -185,7 +184,8 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                     )
                 }
             } else {
-                Row(
+
+                                Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -407,7 +407,7 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(36.dp))
+                        Spacer(Modifier.height(36.dp))
 
             Text(
                 "SECURE  •  FAST  •  RELIABLE",
@@ -418,15 +418,28 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-            Text(
-                "Eren's Gaming Shop",
-                color = Color.Gray,
-                fontSize = 10.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    Icons.Outlined.VerifiedUser,
+                    contentDescription = "Verified",
+                    tint = AuthCyan,
+                    modifier = Modifier.size(13.dp)
+                )
+
+                Spacer(Modifier.width(5.dp))
+
+                Text(
+                    "Powered by 熱•| єяєη ιѕη'т 4υ",
+                    color = Color.Gray,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 
-    
     if (showTermsDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -620,5 +633,3 @@ private fun authInputColors() =
         focusedTextColor = Color.White,
         unfocusedTextColor = Color.White
     )
-    
-    

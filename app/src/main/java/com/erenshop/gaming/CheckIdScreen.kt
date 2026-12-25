@@ -17,70 +17,90 @@ private data class CheckGame(
     val name: String,
     val apiName: String,
     val key: String,
+    val playerLabel: String = "Player ID",
     val requiresZone: Boolean = false,
+    val requiresServer: Boolean = false,
     val numericPlayerId: Boolean = false
 )
 
 private val checkGames = listOf(
     CheckGame(
-        "Mobile Legends",
-        "Mobile Legends",
-        "ml_global",
+        name = "Mobile Legends",
+        apiName = "Mobile Legends",
+        key = "ml_global",
         requiresZone = true,
         numericPlayerId = true
     ),
     CheckGame(
-        "PUBG Mobile",
-        "PUBG Package",
-        "pubg_package",
+        name = "PUBG Mobile",
+        apiName = "PUBG Package",
+        key = "pubg_package",
         numericPlayerId = true
     ),
     CheckGame(
-        "Magic Chess Go Go",
-        "Magic Chess: Go Go",
-        "mcgg_global",
+        name = "Magic Chess Go Go",
+        apiName = "Magic Chess: Go Go",
+        key = "mcgg_global",
         requiresZone = true,
         numericPlayerId = true
     ),
     CheckGame(
-        "Blood Strike",
-        "Blood Strike",
-        "blood_strike"
+        name = "Blood Strike",
+        apiName = "Blood Strike",
+        key = "blood_strike"
     ),
     CheckGame(
-        "Arena Breakout",
-        "Arena Breakout",
-        "arena_breakout"
+        name = "Arena Breakout",
+        apiName = "Arena Breakout",
+        key = "arena_breakout"
     ),
     CheckGame(
-        "Delta Force",
-        "Delta Force",
-        "delta_force"
+        name = "Delta Force",
+        apiName = "Delta Force",
+        key = "delta_force",
+        playerLabel = "User ID"
     ),
     CheckGame(
-        "Heartopia",
-        "Heartopia",
-        "heartopia"
+        name = "Heartopia",
+        apiName = "Heartopia",
+        key = "heartopia",
+        playerLabel = "User ID",
+        requiresServer = true
     ),
     CheckGame(
-        "Racing Master",
-        "Racing Master",
-        "racing_master"
+        name = "Racing Master",
+        apiName = "Racing Master",
+        key = "racing_master",
+        playerLabel = "User id"
     )
+)
+
+private val heartopiaServers = listOf(
+    "Global",
+    "SEA",
+    "America",
+    "Asia",
+    "TW,HK,MO"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckIdScreen() {
+
     var selectedGame by remember {
         mutableStateOf(checkGames.first())
     }
 
     var playerId by remember { mutableStateOf("") }
     var zoneId by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(false) }
+    var selectedServer by remember { mutableStateOf("Global") }
+
+    var gameExpanded by remember { mutableStateOf(false) }
+    var serverExpanded by remember { mutableStateOf(false) }
+
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
     var result by remember {
         mutableStateOf<CheckIdResponse?>(null)
     }
@@ -94,6 +114,7 @@ fun CheckIdScreen() {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+
         item {
             Text(
                 text = "CHECK PLAYER ID",
@@ -101,17 +122,22 @@ fun CheckIdScreen() {
                 color = MaterialTheme.colorScheme.primary
             )
 
+            Spacer(Modifier.height(6.dp))
+
             Text(
-                text = "Select your game and enter your Player ID.",
+                text = "Select your game and enter your ${selectedGame.playerLabel}.",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
 
+        // GAME SELECTION
         item {
             ExposedDropdownMenuBox(
-                expanded = expanded,
+                expanded = gameExpanded,
                 onExpandedChange = {
-                    expanded = !expanded
+                    if (!loading) {
+                        gameExpanded = !gameExpanded
+                    }
                 }
             ) {
                 OutlinedTextField(
@@ -127,18 +153,19 @@ fun CheckIdScreen() {
                     },
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(
-                            expanded = expanded
+                            expanded = gameExpanded
                         )
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor()
+                        .menuAnchor(),
+                    enabled = !loading
                 )
 
                 ExposedDropdownMenu(
-                    expanded = expanded,
+                    expanded = gameExpanded,
                     onDismissRequest = {
-                        expanded = false
+                        gameExpanded = false
                     }
                 ) {
                     checkGames.forEach { game ->
@@ -148,9 +175,12 @@ fun CheckIdScreen() {
                             },
                             onClick = {
                                 selectedGame = game
-                                expanded = false
+                                gameExpanded = false
+
                                 playerId = ""
                                 zoneId = ""
+                                selectedServer = "Global"
+
                                 result = null
                                 error = null
                             }
@@ -160,6 +190,7 @@ fun CheckIdScreen() {
             }
         }
 
+        // PLAYER ID
         item {
             OutlinedTextField(
                 value = playerId,
@@ -169,12 +200,15 @@ fun CheckIdScreen() {
                     error = null
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Player ID") },
+                label = {
+                    Text(selectedGame.playerLabel)
+                },
                 singleLine = true,
                 enabled = !loading
             )
         }
 
+        // ZONE ID FOR MOBILE LEGENDS AND MAGIC CHESS
         if (selectedGame.requiresZone) {
             item {
                 OutlinedTextField(
@@ -185,26 +219,83 @@ fun CheckIdScreen() {
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Zone ID") },
+                    label = {
+                        Text("Zone ID")
+                    },
                     singleLine = true,
                     enabled = !loading
                 )
             }
         }
 
+        // HEARTOPIA SERVER SELECTION
+        if (selectedGame.requiresServer) {
+            item {
+                ExposedDropdownMenuBox(
+                    expanded = serverExpanded,
+                    onExpandedChange = {
+                        if (!loading) {
+                            serverExpanded = !serverExpanded
+                        }
+                    }
+                ) {
+                    OutlinedTextField(
+                        value = selectedServer,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = {
+                            Text("Select Server")
+                        },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(
+                                expanded = serverExpanded
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(),
+                        enabled = !loading
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = serverExpanded,
+                        onDismissRequest = {
+                            serverExpanded = false
+                        }
+                    ) {
+                        heartopiaServers.forEach { server ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(server)
+                                },
+                                onClick = {
+                                    selectedServer = server
+                                    serverExpanded = false
+                                    result = null
+                                    error = null
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // CHECK BUTTON
         item {
             Button(
                 onClick = {
+
                     val cleanPlayerId = playerId.trim()
                     val cleanZoneId = zoneId.trim()
 
                     if (cleanPlayerId.isBlank()) {
-                        error = "Please enter Player ID"
+                        error = "Please enter ${selectedGame.playerLabel}"
                         return@Button
                     }
 
                     if (cleanPlayerId.length > 64) {
-                        error = "Player ID must not exceed 64 characters"
+                        error = "ID must not exceed 64 characters"
                         return@Button
                     }
 
@@ -212,33 +303,45 @@ fun CheckIdScreen() {
                         selectedGame.numericPlayerId &&
                         !cleanPlayerId.all { it.isDigit() }
                     ) {
-                        error = "Please enter a valid numeric Player ID"
+                        error = "Please enter a valid numeric ID"
                         return@Button
                     }
 
                     if (selectedGame.requiresZone) {
+
                         if (cleanZoneId.isBlank()) {
                             error = "Please enter Zone ID"
                             return@Button
                         }
 
-                        if (!cleanZoneId.all { it.isDigit() }) {
+                        if (
+                            !cleanZoneId.all { it.isDigit() } ||
+                            cleanZoneId.length > 64
+                        ) {
                             error = "Zone ID must contain numbers only"
                             return@Button
                         }
                     }
 
                     scope.launch {
+
                         loading = true
                         error = null
                         result = null
 
                         try {
+
+                            val serverId = when {
+                                selectedGame.requiresZone -> cleanZoneId
+                                selectedGame.requiresServer -> selectedServer
+                                else -> ""
+                            }
+
                             val response = repository.checkPlayerId(
                                 game = selectedGame.apiName,
                                 gameKey = selectedGame.key,
                                 playerId = cleanPlayerId,
-                                serverId = cleanZoneId
+                                serverId = serverId
                             )
 
                             response.onSuccess {
@@ -247,9 +350,12 @@ fun CheckIdScreen() {
                                 error = it.message
                                     ?: "Unable to check Player ID"
                             }
+
                         } catch (e: Exception) {
+
                             error = e.message
                                 ?: "Unable to check Player ID"
+
                         } finally {
                             loading = false
                         }
@@ -260,12 +366,16 @@ fun CheckIdScreen() {
                     .height(52.dp),
                 enabled = !loading
             ) {
+
                 if (loading) {
+
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
                         strokeWidth = 2.dp
                     )
+
                 } else {
+
                     Icon(
                         Icons.Outlined.CheckCircle,
                         contentDescription = null
@@ -278,39 +388,101 @@ fun CheckIdScreen() {
             }
         }
 
+        // ERROR MESSAGE
         if (error != null) {
             item {
-                Text(
-                    text = error.orEmpty(),
-                    color = MaterialTheme.colorScheme.error
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = error.orEmpty(),
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
         }
 
-        if (result != null) {
+        // CHECK RESULT
+        result?.let { checkResult ->
+
             item {
+
+                val statusText = when (checkResult.verified) {
+                    true -> "ID VERIFIED"
+                    false -> "INVALID ID"
+                    null -> "VERIFICATION UNAVAILABLE"
+                }
+
+                val statusColor = when (checkResult.verified) {
+                    true -> MaterialTheme.colorScheme.primary
+                    false -> MaterialTheme.colorScheme.error
+                    null -> MaterialTheme.colorScheme.tertiary
+                }
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+
                         Text(
                             text = "CHECK RESULT",
                             style = MaterialTheme.typography.titleMedium
                         )
 
                         Text(
-                            text = result?.message
+                            text = statusText,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = statusColor
+                        )
+
+                        Text(
+                            text = checkResult.message
                                 ?: "ID check completed"
                         )
 
-                        result?.player_name?.let { playerName ->
+                        checkResult.player_name?.let {
+                            HorizontalDivider()
+
                             Text(
-                                text = "Player Name: $playerName",
+                                text = "Player Name",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+
+                            Text(
+                                text = it,
                                 style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                        checkResult.region?.let {
+                            Text("Region: $it")
+                        }
+
+                        checkResult.selected_region?.let {
+                            if (it != checkResult.region) {
+                                Text("Selected Region: $it")
+                            }
+                        }
+
+                        checkResult.check_provider?.let {
+                            Text(
+                                text = "Provider: $it",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        if (checkResult.region_from_provider) {
+                            Text(
+                                text = "Region confirmed by provider",
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }

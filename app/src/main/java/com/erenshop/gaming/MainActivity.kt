@@ -1,3 +1,4 @@
+
 package com.erenshop.gaming
 
 import android.os.Bundle
@@ -10,13 +11,17 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        ApiClient.initialize(applicationContext)
 
         setContent {
             MaterialTheme {
@@ -29,12 +34,36 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ErenShopApp() {
     var loggedIn by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf(0) }
+    var checkingSession by remember { mutableStateOf(true) }
+    var selectedTab by remember { mutableIntStateOf(0) }
 
-    if (!loggedIn) {
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        checkingSession = true
+
+        try {
+            val response = ApiClient.api.getSession()
+            loggedIn = response.success
+        } catch (_: Exception) {
+            loggedIn = false
+        } finally {
+            checkingSession = false
+        }
+    }
+
+    if (checkingSession) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+    } else if (!loggedIn) {
         AuthScreen(
             onLoginSuccess = {
                 loggedIn = true
+                selectedTab = 0
             }
         )
     } else {
@@ -86,11 +115,22 @@ fun ErenShopApp() {
             ) {
                 when (selectedTab) {
                     0 -> HomeScreen()
+
                     1 -> CheckIdScreen()
+
                     2 -> ProfileScreen(
                         onLogout = {
-                            loggedIn = false
-                            selectedTab = 0
+                            scope.launch {
+                                try {
+                                    ApiClient.api.logout()
+                                } catch (_: Exception) {
+                                    // Continue with local logout.
+                                } finally {
+                                    ApiClient.clearSession()
+                                    loggedIn = false
+                                    selectedTab = 0
+                                }
+                            }
                         }
                     )
                 }

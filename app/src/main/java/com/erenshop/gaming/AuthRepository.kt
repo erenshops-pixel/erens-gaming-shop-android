@@ -4,6 +4,7 @@ package com.erenshop.gaming
 class AuthRepository(
     private val api: ShopApi = ApiClient.api
 ) {
+
     suspend fun login(
         identity: String,
         password: String
@@ -23,6 +24,7 @@ class AuthRepository(
                     Exception(response.message ?: "Login failed")
                 )
             }
+
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -53,6 +55,7 @@ class AuthRepository(
                     Exception(response.message ?: "Registration failed")
                 )
             }
+
         } catch (e: Exception) {
             Result.failure(e)
         }

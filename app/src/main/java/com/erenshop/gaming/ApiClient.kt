@@ -11,6 +11,10 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import java.util.concurrent.TimeUnit
 
+// ===============================
+// API RESPONSE MODELS
+// ===============================
+
 data class ApiResponse<T>(
     val success: Boolean = false,
     val message: String? = null,
@@ -45,10 +49,8 @@ data class CheckIdResponse(
     val player_name: String? = null,
     val region: String? = null,
     val selected_region: String? = null,
-    val region_from_provider: Boolean? = null,
-    val region_check_available: Boolean? = null,
-    val check_provider: String? = null,
-    val double_diamond_message: String? = null
+    val region_from_provider: Boolean = false,
+    val check_provider: String? = null
 )
 
 data class SessionResponse(
@@ -56,6 +58,10 @@ data class SessionResponse(
     val profile: Map<String, Any>? = null,
     val message: String? = null
 )
+
+// ===============================
+// API ENDPOINTS
+// ===============================
 
 interface ShopApi {
 
@@ -81,6 +87,10 @@ interface ShopApi {
     ): CheckIdResponse
 }
 
+// ===============================
+// API CLIENT
+// ===============================
+
 object ApiClient {
 
     private lateinit var cookieJar: SessionCookieJar
@@ -89,9 +99,12 @@ object ApiClient {
         private set
 
     fun initialize(context: Context) {
+
         if (::api.isInitialized) return
 
-        cookieJar = SessionCookieJar(context.applicationContext)
+        cookieJar = SessionCookieJar(
+            context.applicationContext
+        )
 
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BASIC
@@ -108,7 +121,9 @@ object ApiClient {
         api = Retrofit.Builder()
             .baseUrl(BuildConfig.API_BASE_URL)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(
+                GsonConverterFactory.create()
+            )
             .build()
             .create(ShopApi::class.java)
     }

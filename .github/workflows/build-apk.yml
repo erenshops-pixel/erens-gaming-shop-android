@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      GIT_DEFAULT_HASH: sha256
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -28,6 +31,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
+      - name: Verify Git Format
+        run: git rev-parse --show-object-format
 
       - name: Build Debug APK
         run: gradle assembleDebug

@@ -1,15 +1,13 @@
 
 package com.erenshop.gaming
 
-import okhttp3.JavaNetCookieJar
+import android.content.Context
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.POST
-import java.net.CookieManager
-import java.net.CookiePolicy
 import java.util.concurrent.TimeUnit
 
 data class ApiResponse<T>(
@@ -64,26 +62,39 @@ interface ShopApi {
 
 object ApiClient {
 
-    private val cookieManager = CookieManager().apply {
-        setCookiePolicy(CookiePolicy.ACCEPT_ALL)
+    private lateinit var cookieJar: SessionCookieJar
+
+    lateinit var api: ShopApi
+        private set
+
+    fun initialize(context: Context) {
+        if (::api.isInitialized) return
+
+        cookieJar = SessionCookieJar(context.applicationContext)
+
+        val logging = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BASIC
+        }
+
+        val client = OkHttpClient.Builder()
+            .cookieJar(cookieJar)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(logging)
+            .build()
+
+        api = Retrofit.Builder()
+            .baseUrl(BuildConfig.API_BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ShopApi::class.java)
     }
 
-    private val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BASIC
+    fun clearSession() {
+        if (::cookieJar.isInitialized) {
+            cookieJar.clear()
+        }
     }
-
-    private val client = OkHttpClient.Builder()
-        .cookieJar(JavaNetCookieJar(cookieManager))
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .addInterceptor(logging)
-        .build()
-
-    val api: ShopApi = Retrofit.Builder()
-        .baseUrl(BuildConfig.API_BASE_URL)
-        .client(client)
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
-        .create(ShopApi::class.java)
 }

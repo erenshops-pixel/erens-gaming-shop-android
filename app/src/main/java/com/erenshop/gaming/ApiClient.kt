@@ -26,7 +26,47 @@ private class PersistentCookieJar(
 ) : CookieJar {
 
     private val prefs = context.applicationContext
-        .getSharedPreferences("erws_sessions", Context.MODE_PRIVATE)
+        .getSharedPreferences(
+            "erws_sessions",
+            Context.MODE_PRIVATE
+        )
+
+    companion object {
+        const val SESSION_DURATION =
+            3L * 24L * 60L * 60L * 1000L
+    }
+
+    @Synchronized
+    fun markSessionStarted() {
+        prefs.edit()
+            .putLong(
+                "session_started_at",
+                System.currentTimeMillis()
+            )
+            .apply()
+    }
+
+    @Synchronized
+    private fun isSessionExpired(): Boolean {
+        val startedAt = prefs.getLong(
+            "session_started_at",
+            0L
+        )
+
+        if (startedAt == 0L) {
+            return true
+        }
+
+        val expired =
+            System.currentTimeMillis() - startedAt >=
+                SESSION_DURATION
+
+        if (expired) {
+            clear()
+        }
+
+        return expired
+    }
 
     @Synchronized
     override fun saveFromResponse(
@@ -39,11 +79,14 @@ private class PersistentCookieJar(
         )?.toMutableSet() ?: mutableSetOf()
 
         cookies.forEach { cookie ->
+
             saved.removeAll {
-                it.startsWith("${cookie.name}=")
+                it.substringBefore("=") == cookie.name
             }
 
-            if (cookie.expiresAt > System.currentTimeMillis()) {
+            if (
+                cookie.expiresAt > System.currentTimeMillis()
+            ) {
                 saved.add(cookie.toString())
             }
         }
@@ -54,7 +97,14 @@ private class PersistentCookieJar(
     }
 
     @Synchronized
-    override fun loadForRequest(url: HttpUrl): List<Cookie> {
+    override fun loadForRequest(
+        url: HttpUrl
+    ): List<Cookie> {
+
+        if (isSessionExpired()) {
+            return emptyList()
+        }
+
         val saved = prefs.getStringSet(
             "cookies",
             emptySet()
@@ -69,9 +119,11 @@ private class PersistentCookieJar(
         return cookies
     }
 
+    @Synchronized
     fun clear() {
         prefs.edit()
             .remove("cookies")
+            .remove("session_started_at")
             .apply()
     }
 }
@@ -85,22 +137,42 @@ object ApiClient {
     private var client: OkHttpClient? = null
 
     @Synchronized
-    private fun getClient(context: Context): OkHttpClient {
+    private fun getClient(
+        context: Context
+    ): OkHttpClient {
 
         if (client == null) {
+
             cookieJar = PersistentCookieJar(context)
 
             client = OkHttpClient.Builder()
                 .cookieJar(cookieJar!!)
-                .connectTimeout(25, TimeUnit.SECONDS)
-                .readTimeout(40, TimeUnit.SECONDS)
-                .writeTimeout(40, TimeUnit.SECONDS)
+                .connectTimeout(
+                    25,
+                    TimeUnit.SECONDS
+                )
+                .readTimeout(
+                    40,
+                    TimeUnit.SECONDS
+                )
+                .writeTimeout(
+                    40,
+                    TimeUnit.SECONDS
+                )
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .build()
         }
 
         return client!!
+    }
+
+    @Synchronized
+    fun markSessionStarted(
+        context: Context
+    ) {
+        getClient(context)
+        cookieJar?.markSessionStarted()
     }
 
     suspend fun request(
@@ -111,6 +183,7 @@ object ApiClient {
     ): ApiResult = withContext(Dispatchers.IO) {
 
         try {
+
             val baseUrl = BASE_URL.toHttpUrl()
 
             val url = baseUrl.resolve(path)
@@ -124,24 +197,35 @@ object ApiClient {
 
             val body = json?.toString()
                 ?.toRequestBody(
-                    "application/json; charset=utf-8".toMediaType()
+                    "application/json; charset=utf-8"
+                        .toMediaType()
                 )
 
             val requestBody = when (httpMethod) {
+
                 "GET", "HEAD" -> null
+
                 "POST", "PUT", "PATCH" ->
-                    body ?: ByteArray(0).toRequestBody(null)
+                    body ?: ByteArray(0)
+                        .toRequestBody(null)
+
                 else -> body
             }
 
             val request = Request.Builder()
                 .url(url)
-                .header("Accept", "application/json")
+                .header(
+                    "Accept",
+                    "application/json"
+                )
                 .header(
                     "X-Requested-With",
                     "XMLHttpRequest"
                 )
-                .method(httpMethod, requestBody)
+                .method(
+                    httpMethod,
+                    requestBody
+                )
                 .build()
 
             getClient(context)
@@ -152,7 +236,9 @@ object ApiClient {
                     ApiResult(
                         success = response.isSuccessful,
                         statusCode = response.code,
-                        body = response.body?.string().orEmpty()
+                        body = response.body
+                            ?.string()
+                            .orEmpty()
                     )
                 }
 
@@ -161,7 +247,8 @@ object ApiClient {
             ApiResult(
                 success = false,
                 statusCode = 0,
-                body = e.message ?: "Network connection failed"
+                body = e.message
+                    ?: "Network connection failed"
             )
         }
     }

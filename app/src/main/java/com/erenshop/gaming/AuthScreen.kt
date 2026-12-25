@@ -1,10 +1,13 @@
+
 package com.erenshop.gaming
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,8 +20,15 @@ import kotlinx.coroutines.launch
 fun AuthScreen(
     onLoginSuccess: () -> Unit
 ) {
+    var isRegister by remember { mutableStateOf(false) }
+
+    var identity by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var referralCode by remember { mutableStateOf("") }
+    var promoCode by remember { mutableStateOf("") }
+
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
@@ -32,6 +42,7 @@ fun AuthScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -49,21 +60,60 @@ fun AuthScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(28.dp))
 
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
-                    email = it
-                    error = null
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Email") },
-                leadingIcon = {
-                    Icon(Icons.Outlined.Mail, contentDescription = null)
-                },
-                singleLine = true
+            Text(
+                text = if (isRegister) "CREATE ACCOUNT" else "WELCOME BACK",
+                style = MaterialTheme.typography.titleLarge
             )
+
+            Spacer(Modifier.height(20.dp))
+
+            if (isRegister) {
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = {
+                        username = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Username") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Person, contentDescription = null)
+                    },
+                    singleLine = true
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Email") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Mail, contentDescription = null)
+                    },
+                    singleLine = true
+                )
+            } else {
+                OutlinedTextField(
+                    value = identity,
+                    onValueChange = {
+                        identity = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Email or Username") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Mail, contentDescription = null)
+                    },
+                    singleLine = true
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
 
@@ -82,10 +132,38 @@ fun AuthScreen(
                 singleLine = true
             )
 
+            if (isRegister) {
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = referralCode,
+                    onValueChange = {
+                        referralCode = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Referral Code (Optional)") },
+                    singleLine = true
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = promoCode,
+                    onValueChange = {
+                        promoCode = it
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Promo Code (Optional)") },
+                    singleLine = true
+                )
+            }
+
             if (error != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = error!!,
+                    text = error.orEmpty(),
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -94,23 +172,51 @@ fun AuthScreen(
 
             Button(
                 onClick = {
-                    if (email.isBlank() || password.isBlank()) {
-                        error = "Please enter email and password"
-                        return@Button
+                    if (loading) return@Button
+
+                    if (isRegister) {
+                        if (
+                            username.isBlank() ||
+                            email.isBlank() ||
+                            password.isBlank()
+                        ) {
+                            error = "Please fill in all required fields"
+                            return@Button
+                        }
+                    } else {
+                        if (identity.isBlank() || password.isBlank()) {
+                            error = "Please enter email/username and password"
+                            return@Button
+                        }
                     }
 
                     scope.launch {
                         loading = true
                         error = null
 
-                        val result = repository.login(email, password)
+                        try {
+                            val result = if (isRegister) {
+                                repository.register(
+                                    username = username,
+                                    email = email,
+                                    password = password,
+                                    referralCode = referralCode,
+                                    promoCode = promoCode
+                                )
+                            } else {
+                                repository.login(
+                                    identity = identity,
+                                    password = password
+                                )
+                            }
 
-                        loading = false
-
-                        result.onSuccess {
-                            onLoginSuccess()
-                        }.onFailure {
-                            error = it.message ?: "Login failed"
+                            result.onSuccess {
+                                onLoginSuccess()
+                            }.onFailure {
+                                error = it.message ?: "Request failed"
+                            }
+                        } finally {
+                            loading = false
                         }
                     }
                 },
@@ -125,8 +231,26 @@ fun AuthScreen(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("LOGIN")
+                    Text(if (isRegister) "CREATE ACCOUNT" else "LOGIN")
                 }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            TextButton(
+                onClick = {
+                    isRegister = !isRegister
+                    error = null
+                },
+                enabled = !loading
+            ) {
+                Text(
+                    if (isRegister) {
+                        "Already have an account? Login"
+                    } else {
+                        "Don't have an account? Register"
+                    }
+                )
             }
         }
     }

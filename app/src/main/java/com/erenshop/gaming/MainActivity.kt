@@ -35,13 +35,11 @@ class MainActivity : ComponentActivity() {
 fun ErenShopApp() {
     var loggedIn by remember { mutableStateOf(false) }
     var checkingSession by remember { mutableStateOf(true) }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf(0) }
 
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        checkingSession = true
-
         try {
             val response = ApiClient.api.getSession()
             loggedIn = response.success
@@ -53,11 +51,16 @@ fun ErenShopApp() {
     }
 
     if (checkingSession) {
-        Box(
+        Surface(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+            color = MaterialTheme.colorScheme.background
         ) {
-            CircularProgressIndicator()
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
         }
     } else if (!loggedIn) {
         AuthScreen(
@@ -124,7 +127,8 @@ fun ErenShopApp() {
                                 try {
                                     ApiClient.api.logout()
                                 } catch (_: Exception) {
-                                    // Continue with local logout.
+                                    // Clear the local session even if
+                                    // the logout request fails.
                                 } finally {
                                     ApiClient.clearSession()
                                     loggedIn = false

@@ -7,6 +7,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 import java.util.concurrent.TimeUnit
 
@@ -42,6 +43,12 @@ data class CheckIdResponse(
     val player_name: String? = null
 )
 
+data class SessionResponse(
+    val success: Boolean = false,
+    val profile: Map<String, Any>? = null,
+    val message: String? = null
+)
+
 interface ShopApi {
 
     @POST("auth/login")
@@ -53,6 +60,12 @@ interface ShopApi {
     suspend fun register(
         @Body request: RegisterRequest
     ): ApiResponse<Map<String, Any>>
+
+    @GET("api/me")
+    suspend fun getSession(): SessionResponse
+
+    @POST("logout")
+    suspend fun logout(): retrofit2.Response<Unit>
 
     @POST("api/check-id")
     suspend fun checkId(
